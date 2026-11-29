@@ -371,6 +371,9 @@ class Controller:
                     info["decision"] = f"Läuft, Sollwert {cmd_sp:.1f} °C"
                 else:
                     info["decision"] = f"Läuft mit Überschuss ({'kühlt' if own['mode'] == 'cool' else 'heizt'})"
+            elif season == "heat" and not o.get("allow_heating", False):
+                info["decision"] = ("Heizsaison – automatisches Heizen ist aus"
+                                    + (" (würde heizen)" if need else ""))
             elif not need:
                 info["decision"] = "Ziel für die Nacht erreichbar – nichts nötig"
             else:

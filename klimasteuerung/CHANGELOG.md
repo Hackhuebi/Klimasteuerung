@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.2
+- Neue Option allow_heating (Standard: aus): ohne sie wird nie automatisch geheizt, nur gelernt und angezeigt
+
 ## 0.1.1
 - Build repariert: festes Basis-Image statt BUILD_FROM, armv7 entfernt
 

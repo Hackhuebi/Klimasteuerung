@@ -6,7 +6,7 @@
 - Rechnet aus, welche Temperatur der Raum jetzt haben muss, damit er bei Nachtbeginn im Wunschbereich landet.
 - Schaltet nur mit Überschuss: Einspeisung ≥ Leistung der Anlage + Reserve. Bei Netzbezug über
   längere Zeit wird zuerst der Raum mit der niedrigsten Priorität ausgeschaltet.
-- Heiz- oder Kühlsaison ergibt sich aus dem 24-h-Mittel der Außentemperatur.
+- Heiz- oder Kühlsaison ergibt sich aus dem 24-h-Mittel der Außentemperatur. Geheizt wird nur, wenn `allow_heating` an ist (Standard: aus).
 - Von Hand eingeschaltete oder geänderte Anlagen werden nicht angefasst.
 - Ab Nachtbeginn steuert es nicht mehr und schaltet eigene Anlagen aus.
 - Startet im Beobachtungsmodus. „Automatik“ in der Oberfläche schaltet das echte Schalten ein.

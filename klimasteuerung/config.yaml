@@ -1,5 +1,5 @@
 name: Klimasteuerung
-version: "0.1.1"
+version: "0.1.2"
 slug: klimasteuerung
 description: Klimaanlagen nach PV-Überschuss, lernt das Temperaturverhalten jedes Raums
 url: https://github.com/Hackhuebi/Klimasteuerung
@@ -18,6 +18,7 @@ options:
   pv_sensor: sensor.pv_gesamt
   battery_soc_sensor: sensor.solarbank_e1600_ladestand
   battery_charge_sensor: sensor.akku_eingang
+  allow_heating: false
   ac_before_battery: false
   battery_min_soc: 0
   outdoor_sensor: sensor.gw2000a_outdoor_temperature
@@ -66,6 +67,7 @@ schema:
   pv_sensor: str?
   battery_soc_sensor: str?
   battery_charge_sensor: str?
+  allow_heating: bool
   ac_before_battery: bool
   battery_min_soc: int(0,100)
   outdoor_sensor: str
