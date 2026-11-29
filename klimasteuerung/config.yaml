@@ -1,12 +1,11 @@
 name: Klimasteuerung
-version: "0.1.0"
+version: "0.1.1"
 slug: klimasteuerung
 description: Klimaanlagen nach PV-Überschuss, lernt das Temperaturverhalten jedes Raums
 url: https://github.com/Hackhuebi/Klimasteuerung
 arch:
   - aarch64
   - amd64
-  - armv7
 init: false
 homeassistant_api: true
 ingress: true
