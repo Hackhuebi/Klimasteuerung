@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Klima</title>
+<style>
+  :root{--bg:#0e1116;--card:#171b22;--card2:#1e232c;--line:#2a303a;--txt:#e8ebf0;--mut:#8b93a1;
+        --cool:#4aa8ff;--heat:#ff8a3d;--ok:#3ecf8e;--warn:#f5c04a;--bad:#ff5d5d;}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--bg);color:var(--txt);
+    font:15px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif}
+  .wrap{max-width:560px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top)) 14px calc(24px + env(safe-area-inset-bottom))}
+  header{display:flex;align-items:center;justify-content:space-between;margin:4px 2px 14px}
+  h1{font-size:26px;margin:0;font-weight:700;letter-spacing:-.3px}
+  .sub{color:var(--mut);font-size:13px}
+  .switch{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);
+    border-radius:999px;padding:6px 6px 6px 14px;font-weight:600;font-size:14px}
+  .tog{width:50px;height:30px;border-radius:999px;background:#3a404b;position:relative;transition:.2s;border:0}
+  .tog::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.2s}
+  .tog.on{background:var(--ok)} .tog.on::after{left:23px}
+  .strip{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 8px;text-align:center}
+  .kpi b{display:block;font-size:17px;font-variant-numeric:tabular-nums}
+  .kpi span{color:var(--mut);font-size:11px}
+  .pos{color:var(--ok)} .neg{color:var(--bad)}
+  .banner{background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:14px;font-size:13px;color:var(--mut)}
+  .banner b{color:var(--txt)}
+  .room{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:12px}
+  .rtop{display:flex;justify-content:space-between;align-items:flex-start}
+  .rname{font-weight:700;font-size:17px}
+  .pill{display:inline-block;font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;background:#2a303a;color:var(--mut)}
+  .pill.cool{background:rgba(74,168,255,.15);color:var(--cool)} .pill.heat{background:rgba(255,138,61,.15);color:var(--heat)}
+  .pill.ruhe{background:rgba(245,192,74,.15);color:var(--warn)}
+  .big{font-size:40px;font-weight:300;letter-spacing:-1px;font-variant-numeric:tabular-nums;line-height:1.1}
+  .big small{font-size:18px;color:var(--mut)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+  .cell{background:var(--card2);border-radius:12px;padding:8px 10px}
+  .cell span{display:block;color:var(--mut);font-size:11px}
+  .cell b{font-size:16px;font-variant-numeric:tabular-nums}
+  .dec{margin-top:10px;font-size:14px;padding:9px 11px;border-radius:12px;background:var(--card2);border-left:3px solid var(--mut)}
+  .dec.go{border-left-color:var(--ok)} .dec.wait{border-left-color:var(--warn)}
+  .btns{display:flex;gap:8px;margin-top:10px}
+  button.b{flex:1;background:var(--card2);color:var(--txt);border:1px solid var(--line);border-radius:12px;
+    padding:10px 0;font:600 14px -apple-system,system-ui,sans-serif}
+  button.b:active{opacity:.6}
+  details{margin-top:10px} summary{color:var(--mut);font-size:13px;cursor:pointer;list-style:none}
+  summary::before{content:"▸ "} details[open] summary::before{content:"▾ "}
+  table{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px;font-variant-numeric:tabular-nums}
+  td{padding:4px 0;border-bottom:1px solid var(--line)} td:last-child{text-align:right}
+  .log{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 14px;font-size:12.5px;color:var(--mut)}
+  .log div{padding:4px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+  .log div:last-child{border:0}
+  h2{font-size:13px;text-transform:uppercase;letter-spacing:.6px;color:var(--mut);margin:18px 4px 8px;font-weight:600}
+  .load{text-align:center;color:var(--mut);padding:60px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div><h1>Klima</h1><div class="sub" id="sub">–</div></div>
+    <div class="switch">Automatik <button class="tog" id="tog" aria-label="Automatik"></button></div>
+  </header>
+  <div id="app"><div class="load">Lade …</div></div>
+</div>
+<script>
+const $ = s => document.querySelector(s);
+const f1 = v => v == null || isNaN(v) ? "–" : Number(v).toFixed(1).replace(".", ",");
+const w = v => v == null ? "–" : (Math.abs(v) >= 1000 ? (v/1000).toFixed(1).replace(".", ",") + " kW" : Math.round(v) + " W");
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let S = null;
+
+async function api(p, body){
+  const r = await fetch(p, body ? {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)} : {});
+  return r.json();
+}
+async function load(){
+  try { S = await api("api/status"); render(); } catch(e){ $("#sub").textContent = "Keine Verbindung"; }
+}
+function statePill(r){
+  if (r.ruhe_until) return `<span class="pill ruhe">Ruhe bis ${new Date(r.ruhe_until*1000).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})}</span>`;
+  if (r.state === "cool") return `<span class="pill cool">kühlt${r.owned ? " · PV" : ""}</span>`;
+  if (r.state === "heat") return `<span class="pill heat">heizt${r.owned ? " · PV" : ""}</span>`;
+  return `<span class="pill">${r.state === "off" ? "aus" : esc(r.state || "?")}</span>`;
+}
+function decClass(d){
+  if (/Eingeschaltet|Läuft/.test(d)) return "go";
+  if (/Würde|wartet|Pause|Limit/.test(d)) return "wait";
+  return "";
+}
+function room(r, i){
+  const verb = S.season === "cool" ? "Kühlen" : "Heizen";
+  const evals = (r.evals||[]).slice().reverse().map(e =>
+    `<tr><td>${esc(e.day.slice(8,10))}.${esc(e.day.slice(5,7))}.${e.valid ? "" : " (Anlage lief)"}</td><td>${f1(e.pred)} → ${f1(e.actual)} °C</td></tr>`).join("");
+  return `<div class="room">
+    <div class="rtop"><div><div class="rname">${esc(r.name)}</div><div class="big">${f1(r.T)}<small> °C</small></div></div>${statePill(r)}</div>
+    <div class="grid2">
+      <div class="cell"><span>${S.night_start} Uhr ohne Anlage</span><b>${f1(r.pred)} °C</b></div>
+      <div class="cell"><span>Ziel Nacht</span><b>${f1(r.aim)} °C</b></div>
+      <div class="cell"><span>Nötig jetzt</span><b>${f1(r.target)} °C</b></div>
+      <div class="cell"><span>Sollwert Anlage</span><b>${f1(r.sp)} °C</b></div>
+    </div>
+    <div class="dec ${decClass(r.decision||"")}">${esc(r.decision || "–")}</div>
+    <div class="btns">
+      <button class="b" data-ruhe="${i}" data-min="60">Ruhe 1 h</button>
+      <button class="b" data-ruhe="${i}" data-min="120">Ruhe 2 h</button>
+      ${r.ruhe_until ? `<button class="b" data-ruhe="${i}" data-min="0">Ruhe aus</button>` : ""}
+    </div>
+    <details><summary>Gelernt</summary><table>
+      <tr><td>Trägheit (Zeitkonstante)</td><td>${r.tau_h ? Math.round(r.tau_h) + " h" : "–"}</td></tr>
+      <tr><td>Kühlleistung</td><td>${f1(r.eff?.cool)} K/h · ${r.n_eff?.cool ?? 0} Pkt.</td></tr>
+      <tr><td>Heizleistung</td><td>+${f1(r.eff?.heat)} K/h · ${r.n_eff?.heat ?? 0} Pkt.</td></tr>
+      <tr><td>Messpunkte ohne Anlage</td><td>${r.n_off ?? 0}</td></tr>
+      <tr><td>Modellfehler</td><td>${r.rmse == null ? "–" : f1(r.rmse) + " K/h"}</td></tr>
+      <tr><td>Fühler Anlage vs. Raum</td><td>${f1(r.offset?.[S.season])} K</td></tr>
+      <tr><td>Leistung (geschätzt)</td><td>${w(r.power_w)}</td></tr>
+      <tr><td>Prognosefehler 7 Tage</td><td>${r.mae == null ? "noch keine Daten" : "± " + f1(r.mae) + " K"}</td></tr>
+      ${evals}
+    </table></details>
+  </div>`;
+}
+function render(){
+  if (!S.ready){ $("#app").innerHTML = `<div class="load">${esc(S.msg || "Lade …")}</div>`; return; }
+  $("#tog").classList.toggle("on", !!S.auto);
+  $("#sub").textContent = `${S.season === "cool" ? "Kühlsaison" : "Heizsaison"} · Stand ${S.updated}`;
+  const ex = S.export;
+  const open = [...document.querySelectorAll("details")].map(d => d.open);
+  $("#app").innerHTML = `
+    <div class="strip">
+      <div class="kpi"><b class="${ex > 0 ? "pos" : ex < 0 ? "neg" : ""}">${w(ex)}</b><span>${ex >= 0 ? "Überschuss" : "Bezug"}</span></div>
+      <div class="kpi"><b>${w(S.pv)}</b><span>PV</span></div>
+      <div class="kpi"><b>${S.soc == null ? "–" : Math.round(S.soc) + " %"}</b><span>Akku</span></div>
+      <div class="kpi"><b>${f1(S.tout)}°</b><span>Außen</span></div>
+    </div>
+    ${S.auto ? "" : `<div class="banner"><b>Beobachtung:</b> lernt und zeigt, was es tun würde, schaltet aber nichts.</div>`}
+    ${S.forecast ? "" : `<div class="banner"><b>Keine Wettervorhersage</b> – rechnet mit der aktuellen Außentemperatur.</div>`}
+    ${S.rooms.map(room).join("")}
+    <h2>Protokoll · ${S.budget}/${S.budget_max} Befehle heute</h2>
+    <div class="log">${S.log.length ? S.log.map(l => `<div>${esc(l)}</div>`).join("") : "<div>Noch nichts</div>"}</div>`;
+  document.querySelectorAll("details").forEach((d, i) => { d.open = !!open[i]; });
+}
+document.addEventListener("click", async e => {
+  const b = e.target.closest("[data-ruhe]");
+  if (b){ await api("api/ruhe", {room:S.rooms[+b.dataset.ruhe].name, minutes:+b.dataset.min}); load(); }
+});
+$("#tog").addEventListener("click", async () => {
+  if (!S) return;
+  const on = !S.auto;
+  await api("api/auto", {on}); load();
+});
+load(); setInterval(load, 30000);
+</script>
+</body>
+</html>
