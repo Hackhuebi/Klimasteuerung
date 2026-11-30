@@ -11,7 +11,7 @@
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;background:var(--bg);color:var(--txt);
     font:15px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif}
-  .wrap{max-width:560px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top)) 14px calc(24px + env(safe-area-inset-bottom))}
+  .wrap{max-width:560px;margin:0 auto;padding:12px 14px calc(24px + env(safe-area-inset-bottom))}
   header{display:flex;align-items:center;justify-content:space-between;margin:4px 2px 14px}
   h1{font-size:26px;margin:0;font-weight:700;letter-spacing:-.3px}
   .sub{color:var(--mut);font-size:13px}
@@ -128,7 +128,7 @@ function render(){
   const open = [...document.querySelectorAll("details")].map(d => d.open);
   $("#app").innerHTML = `
     <div class="strip">
-      <div class="kpi"><b class="${ex > 0 ? "pos" : ex < 0 ? "neg" : ""}">${w(ex)}</b><span>${ex >= 0 ? "Überschuss" : "Bezug"}</span></div>
+      <div class="kpi"><b class="${ex > 0 ? "pos" : ex < 0 ? "neg" : ""}">${w(ex == null ? null : Math.abs(ex))}</b><span>${ex == null || ex >= 0 ? "Überschuss" : "Netzbezug"}</span></div>
       <div class="kpi"><b>${w(S.pv)}</b><span>PV</span></div>
       <div class="kpi"><b>${S.soc == null ? "–" : Math.round(S.soc) + " %"}</b><span>Akku</span></div>
       <div class="kpi"><b>${f1(S.tout)}°</b><span>Außen</span></div>

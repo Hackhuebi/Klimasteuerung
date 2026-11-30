@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.3
+- Netzbezug wird als positiver Wert angezeigt (vorher doppelt negativ)
+- Leerraum oben in der App entfernt
+
 ## 0.1.2
 - Neue Option allow_heating (Standard: aus): ohne sie wird nie automatisch geheizt, nur gelernt und angezeigt
 
