@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.1
+- Standard-Akku: Marstek Venus statt Solarbank
+
 ## 0.2.0
 - Neue Oberfläche: Automatik-Schalter und Schlafpause reagieren sofort, ohne auf die Regelrunde zu warten
 - Energie- und Raumwerte werden alle 15 s aufgefrischt (vorher alle 5 min)

@@ -1,5 +1,5 @@
 name: Klimasteuerung
-version: "0.2.0"
+version: "0.2.1"
 slug: klimasteuerung
 description: Klimaanlagen nach PV-Überschuss, lernt das Temperaturverhalten jedes Raums
 url: https://github.com/Hackhuebi/Klimasteuerung
@@ -16,7 +16,7 @@ options:
   grid_sensor: sensor.bitshake_smartmeterreader_main_power
   grid_export_negative: true
   pv_sensor: sensor.pv_gesamt
-  battery_soc_sensor: sensor.solarbank_e1600_ladestand
+  battery_soc_sensor: sensor.marstek_venus_modbus_soc_batterie
   battery_charge_sensor: sensor.akku_eingang
   allow_heating: false
   ac_before_battery: false
