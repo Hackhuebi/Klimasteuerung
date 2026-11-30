@@ -2,6 +2,7 @@
 import json
 import logging
 import os
+import queue
 import threading
 import time
 from datetime import datetime, timedelta
@@ -18,6 +19,7 @@ DATA = os.environ.get("DATA_DIR", "/data")
 TZ = ZoneInfo(os.environ.get("TZ") or "Europe/Berlin")
 KEEP_DAYS = 21
 CONTROL_EVERY = 300
+LIVE_EVERY = 15
 SETTLE = 300  # nach einem Schaltvorgang so lange keine weitere Entscheidung über den Überschuss
 
 
@@ -79,6 +81,9 @@ class Controller:
         self.status = dict(saved, stale=True) if saved and saved.get("ready") else {"ready": False, "msg": "Starte …"}
         self.forecast = []
         self.forecast_at = 0
+        self.cmds = queue.Queue()
+        self.auto_ui = None
+        self.ruhe_ui = {}
 
     # ---------- Persistenz ----------
     def save(self):
@@ -320,7 +325,8 @@ class Controller:
             power_w = self.power.get(name, room["power_w"])
             info = {"name": name, "T": T, "Tin": _f(attrs.get("current_temperature")), "state": st,
                     "sp": sp_now, "owned": bool(own), "ruhe_until": self.ruhe.get(name) if ruhe else None,
-                    "power_w": power_w, "tau_h": m.tau_h, "eff": m.eff, "n_off": m.n_off,
+                    "power_w": power_w, "night_min": room["night_min"], "night_max": room["night_max"],
+                    "tau_h": m.tau_h, "eff": m.eff, "n_off": m.n_off,
                     "n_eff": m.n_eff, "rmse": m.rmse, "offset": m.offset}
             ev = [e for e in self.evals.get(name, []) if e.get("valid")][-7:]
             info["mae"] = sum(abs(e["pred"] - e["actual"]) for e in ev) / len(ev) if ev else None
@@ -431,6 +437,28 @@ class Controller:
             "updated": now.strftime("%H:%M"),
         }
 
+    def live(self):
+        if not self.status.get("ready"):
+            return
+        o = self.o
+        grid = ha.num(o["grid_sensor"])
+        export = None
+        if grid is not None:
+            export = -grid if o["grid_export_negative"] else grid
+            soc = ha.num(o.get("battery_soc_sensor"))
+            if o["ac_before_battery"] and (soc is None or soc >= o["battery_min_soc"]):
+                export += max(0.0, ha.num(o.get("battery_charge_sensor")) or 0.0)
+        rooms = []
+        for r, cfg in zip(self.status.get("rooms", []), self.rooms):
+            cl = ha.state(cfg["climate"]) or {}
+            rooms.append(dict(r, T=self.room_temp(cfg, cl), state=cl.get("state", r.get("state")),
+                              sp=_f(cl.get("attributes", {}).get("temperature"))))
+        st = dict(self.status, grid=grid, export=export, pv=ha.num(o.get("pv_sensor")),
+                  soc=ha.num(o.get("battery_soc_sensor")), tout=ha.num(o["outdoor_sensor"]),
+                  rooms=rooms, live=datetime.now(TZ).strftime("%H:%M:%S"), stale=False)
+        self.status = st
+        self._patch_status()
+
     def lowest_owned(self):
         names = [r["name"] for r in self.rooms if r["name"] in self.owned]
         return names[-1] if names else None
@@ -452,23 +480,40 @@ class Controller:
 
     # ---------- Bedienung aus der Oberfläche ----------
     def set_auto(self, on):
-        with self.lock:
-            self.auto = bool(on)
-            if not on and self.owned:
-                self.owned = {}
-                self.note("Laufende Anlagen bleiben, wie sie sind")
-            self.note("Automatik " + ("an" if on else "aus (Beobachtung)"))
-            self._patch_status()
-            self.save()
+        self.cmds.put(("auto", bool(on)))
+        self.auto_ui = bool(on)
+        self._patch_status()
 
     def set_ruhe(self, name, minutes):
-        with self.lock:
-            if minutes <= 0:
-                self.ruhe.pop(name, None)
-                self.note(f"{name}: Ruhe beendet")
-            else:
-                self.ruhe[name] = time.time() + minutes * 60
-                self.note(f"{name}: Ruhe für {minutes} min")
+        until = time.time() + minutes * 60 if minutes > 0 else 0
+        self.cmds.put(("ruhe", name, until))
+        self.ruhe_ui[name] = until
+        self._patch_status()
+
+    def apply_cmds(self):
+        changed = False
+        while not self.cmds.empty():
+            c = self.cmds.get()
+            if c[0] == "auto":
+                on = c[1]
+                if on != self.auto:
+                    self.auto = on
+                    if not on and self.owned:
+                        self.owned = {}
+                        self.note("Laufende Anlagen bleiben, wie sie sind")
+                    self.note("Automatik " + ("an" if on else "aus (nur beobachten)"))
+            elif c[0] == "ruhe":
+                _, name, until = c
+                if until:
+                    self.ruhe[name] = until
+                    self.note(f"{name}: Schlafpause bis {datetime.fromtimestamp(until, TZ):%H:%M}")
+                elif name in self.ruhe:
+                    self.ruhe.pop(name, None)
+                    self.note(f"{name}: Schlafpause beendet")
+            changed = True
+        if changed:
+            self.auto_ui = None
+            self.ruhe_ui = {}
             self._patch_status()
             self.save()
 
@@ -477,10 +522,11 @@ class Controller:
         if not self.status.get("ready"):
             return
         now = time.time()
-        st = dict(self.status, auto=self.auto, log=list(reversed(self.log[-30:])))
+        auto = self.auto if self.auto_ui is None else self.auto_ui
+        st = dict(self.status, auto=auto, log=list(reversed(self.log[-30:])))
         rooms = []
         for r in st.get("rooms", []):
-            until = self.ruhe.get(r["name"], 0)
+            until = self.ruhe_ui.get(r["name"], self.ruhe.get(r["name"], 0))
             rooms.append(dict(r, ruhe_until=until if until > now else None))
         st["rooms"] = rooms
         self.status = st
@@ -495,23 +541,29 @@ class Controller:
                 log.exception("Verlauf: %s", e)
             self.refit()
             self.save()
-        last_ctrl = last_fit = 0
+        last_ctrl = last_fit = last_live = 0
         while True:
             try:
+                now = time.time()
                 with self.lock:
-                    now = time.time()
-                    self.record(now)
-                    if now - last_fit > 3600:
-                        self.refit()
-                        last_fit = now
+                    self.apply_cmds()
                     if now - last_ctrl >= CONTROL_EVERY:
+                        self.record(now)
+                        if now - last_fit > 3600:
+                            self.refit()
+                            last_fit = now
                         self.control()
-                        last_ctrl = now
+                        self.apply_cmds()
+                        self._patch_status()
+                        last_ctrl = last_live = now
                         self.save()
+                    elif now - last_live >= LIVE_EVERY:
+                        self.record(now)
+                        self.live()
+                        last_live = now
             except Exception as e:  # noqa: BLE001
                 log.exception("Fehler in der Schleife: %s", e)
-            time.sleep(30)
-
+            time.sleep(2)
 
 def _f(v):
     try:

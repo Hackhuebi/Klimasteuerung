@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0
+- Neue Oberfläche: Automatik-Schalter und Schlafpause reagieren sofort, ohne auf die Regelrunde zu warten
+- Energie- und Raumwerte werden alle 15 s aufgefrischt (vorher alle 5 min)
+- „Ruhe“ heißt jetzt „Schlafpause“ (1/2/3 Std.), mit Erklärung und Beenden-Knopf
+- Pro Raum eine klare Zeile: Prognose für den Nachtbeginn und Wunschbereich; Fachwerte unter „Details“
+
 ## 0.1.6
 - Automatik-Schalter und Ruhe-Knöpfe zeigen die Änderung sofort an (vorher erst nach bis zu 5 min)
 

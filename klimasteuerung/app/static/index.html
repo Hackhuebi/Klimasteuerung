@@ -2,156 +2,191 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
 <title>Klima</title>
 <style>
-  :root{--bg:#0e1116;--card:#171b22;--card2:#1e232c;--line:#2a303a;--txt:#e8ebf0;--mut:#8b93a1;
-        --cool:#4aa8ff;--heat:#ff8a3d;--ok:#3ecf8e;--warn:#f5c04a;--bad:#ff5d5d;}
+  :root{--bg:#0e1116;--card:#171b22;--card2:#1f242d;--line:#2a303a;--txt:#e8ebf0;--mut:#8b93a1;
+        --cool:#4aa8ff;--heat:#ff8a3d;--ok:#3ecf8e;--warn:#f5c04a;--bad:#ff5d5d;--sleep:#a78bfa}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;background:var(--bg);color:var(--txt);
     font:15px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif}
-  .wrap{max-width:560px;margin:0 auto;padding:12px 14px calc(24px + env(safe-area-inset-bottom))}
-  header{display:flex;align-items:center;justify-content:space-between;margin:4px 2px 14px}
+  .wrap{max-width:560px;margin:0 auto;padding:12px 14px 28px}
+  button{font:inherit;color:inherit;cursor:pointer}
+  button:active{transform:scale(.97)}
+  .head{display:flex;justify-content:space-between;align-items:flex-end;margin:6px 2px 12px}
   h1{font-size:26px;margin:0;font-weight:700;letter-spacing:-.3px}
-  .sub{color:var(--mut);font-size:13px}
-  .switch{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);
-    border-radius:999px;padding:6px 6px 6px 14px;font-weight:600;font-size:14px}
-  .tog{width:50px;height:30px;border-radius:999px;background:#3a404b;position:relative;transition:.2s;border:0}
-  .tog::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.2s}
-  .tog.on{background:var(--ok)} .tog.on::after{left:23px}
-  .strip{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
-  .kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 8px;text-align:center}
-  .kpi b{display:block;font-size:17px;font-variant-numeric:tabular-nums}
+  .sub{color:var(--mut);font-size:13px;display:flex;align-items:center;gap:6px}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--ok);display:inline-block}
+  .dot.old{background:var(--warn)}
+  .auto{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--card);
+    border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:12px}
+  .auto .t{flex:1} .auto b{display:block;font-size:16px} .auto span{color:var(--mut);font-size:13px}
+  .tog{width:51px;height:31px;border-radius:999px;background:#3a404b;position:relative;transition:background .15s;flex:none}
+  .tog::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;transition:left .15s}
+  .on .tog{background:var(--ok)} .on .tog::after{left:22px}
+  .strip{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:16px}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:9px 4px;text-align:center}
+  .kpi b{display:block;font-size:16px;font-variant-numeric:tabular-nums;white-space:nowrap}
   .kpi span{color:var(--mut);font-size:11px}
   .pos{color:var(--ok)} .neg{color:var(--bad)}
-  .banner{background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:14px;font-size:13px;color:var(--mut)}
-  .banner b{color:var(--txt)}
+  .note{background:var(--card2);border-radius:12px;padding:9px 12px;margin-bottom:12px;font-size:13px;color:var(--mut)}
   .room{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:12px}
-  .rtop{display:flex;justify-content:space-between;align-items:flex-start}
+  .room.sleeping{border-color:rgba(167,139,250,.45)}
+  .rtop{display:flex;justify-content:space-between;align-items:center}
   .rname{font-weight:700;font-size:17px}
-  .pill{display:inline-block;font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;background:#2a303a;color:var(--mut)}
+  .pill{font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;background:#2a303a;color:var(--mut)}
   .pill.cool{background:rgba(74,168,255,.15);color:var(--cool)} .pill.heat{background:rgba(255,138,61,.15);color:var(--heat)}
-  .pill.ruhe{background:rgba(245,192,74,.15);color:var(--warn)}
-  .big{font-size:40px;font-weight:300;letter-spacing:-1px;font-variant-numeric:tabular-nums;line-height:1.1}
+  .big{font-size:44px;font-weight:300;letter-spacing:-1px;font-variant-numeric:tabular-nums;line-height:1.05;margin:4px 0 2px}
   .big small{font-size:18px;color:var(--mut)}
-  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
-  .cell{background:var(--card2);border-radius:12px;padding:8px 10px}
-  .cell span{display:block;color:var(--mut);font-size:11px}
-  .cell b{font-size:16px;font-variant-numeric:tabular-nums}
+  .fc{font-size:14px;color:var(--mut)} .nw{white-space:nowrap} .fc b{color:var(--txt)}
+  .fc .lo{color:var(--cool)} .fc .hi{color:var(--heat)} .fc .in{color:var(--ok)}
   .dec{margin-top:10px;font-size:14px;padding:9px 11px;border-radius:12px;background:var(--card2);border-left:3px solid var(--mut)}
   .dec.go{border-left-color:var(--ok)} .dec.wait{border-left-color:var(--warn)}
-  .btns{display:flex;gap:8px;margin-top:10px}
-  button.b{flex:1;background:var(--card2);color:var(--txt);border:1px solid var(--line);border-radius:12px;
-    padding:10px 0;font:600 14px -apple-system,system-ui,sans-serif}
-  button.b:active{opacity:.6}
-  details{margin-top:10px} summary{color:var(--mut);font-size:13px;cursor:pointer;list-style:none}
+  .sleep{margin-top:10px}
+  .sbtn{width:100%;display:flex;align-items:center;gap:10px;background:var(--card2);border:1px solid var(--line);
+    border-radius:12px;padding:10px 12px;text-align:left}
+  .ic{font-size:18px} .sbtn b{display:block;font-size:14px} .sbtn span{font-size:12px;color:var(--mut)}
+  .choose{display:flex;gap:8px;margin-top:8px}
+  .choose button{flex:1;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px 0;font-weight:600}
+  .active{background:rgba(167,139,250,.12);border:1px solid rgba(167,139,250,.45);border-radius:12px;padding:10px 12px;
+    display:flex;align-items:center;gap:10px}
+  .active .t{flex:1} .active b{display:block;font-size:14px;color:var(--sleep)} .active span{font-size:12px;color:var(--mut)}
+  .active button{background:transparent;border:1px solid rgba(167,139,250,.6);color:var(--sleep);border-radius:10px;padding:7px 12px;font-weight:600}
+  details{margin-top:10px} summary{color:var(--mut);font-size:13px;cursor:pointer;list-style:none;padding:4px 0}
+  summary::-webkit-details-marker{display:none}
   summary::before{content:"▸ "} details[open] summary::before{content:"▾ "}
-  table{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px;font-variant-numeric:tabular-nums}
-  td{padding:4px 0;border-bottom:1px solid var(--line)} td:last-child{text-align:right}
-  .log{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 14px;font-size:12.5px;color:var(--mut)}
-  .log div{padding:4px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+  table{width:100%;border-collapse:collapse;font-size:13px;margin-top:4px;font-variant-numeric:tabular-nums}
+  td{padding:5px 0;border-bottom:1px solid var(--line);vertical-align:top} td:last-child{text-align:right;padding-left:8px}
+  td small{display:block;color:var(--mut);font-size:11px}
+  h2{font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--mut);margin:20px 4px 8px;font-weight:600}
+  .log{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:10px 14px;font-size:12.5px;color:var(--mut)}
+  .log div{padding:5px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
   .log div:last-child{border:0}
-  h2{font-size:13px;text-transform:uppercase;letter-spacing:.6px;color:var(--mut);margin:18px 4px 8px;font-weight:600}
   .load{text-align:center;color:var(--mut);padding:60px 0}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header>
-    <div><h1>Klima</h1><div class="sub" id="sub">–</div></div>
-    <div class="switch">Automatik <button class="tog" id="tog" aria-label="Automatik"></button></div>
-  </header>
-  <div id="app"><div class="load">Lade …</div></div>
-</div>
+<div class="wrap" id="app"><div class="load">Lade …</div></div>
 <script>
 const $ = s => document.querySelector(s);
 const f1 = v => v == null || isNaN(v) ? "–" : Number(v).toFixed(1).replace(".", ",");
 const w = v => v == null ? "–" : (Math.abs(v) >= 1000 ? (v/1000).toFixed(1).replace(".", ",") + " kW" : Math.round(v) + " W");
+const hm = ts => new Date(ts*1000).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"});
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-let S = null;
+let S = null, openSleep = null, pending = false;
 
 async function api(p, body){
-  const r = await fetch(p, body ? {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)} : {});
+  const r = await fetch(p, body ? {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)} : {cache:"no-store"});
   return r.json();
 }
 async function load(){
-  try { S = await api("api/status"); render(); } catch(e){ $("#sub").textContent = "Keine Verbindung"; }
+  if (pending) return;
+  try { const n = await api("api/status"); if (!pending){ S = n; render(); } }
+  catch(e){ const el = $("#live"); if (el) el.textContent = "keine Verbindung"; }
 }
-function statePill(r){
-  if (r.ruhe_until) return `<span class="pill ruhe">Ruhe bis ${new Date(r.ruhe_until*1000).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})}</span>`;
+function pill(r){
   if (r.state === "cool") return `<span class="pill cool">kühlt${r.owned ? " · PV" : ""}</span>`;
   if (r.state === "heat") return `<span class="pill heat">heizt${r.owned ? " · PV" : ""}</span>`;
-  return `<span class="pill">${r.state === "off" ? "aus" : esc(r.state || "?")}</span>`;
+  if (r.state === "off") return `<span class="pill">aus</span>`;
+  return `<span class="pill">${esc(r.state || "?")}</span>`;
+}
+function forecast(r){
+  if (r.pred == null) return "";
+  const lo = r.night_min, hi = r.night_max;
+  const cls = lo == null ? "" : r.pred < lo ? "lo" : r.pred > hi ? "hi" : "in";
+  const n = v => Number.isInteger(+v) ? String(v) : f1(v);
+  return `<div class="fc"><span class="nw">um ${S.night_start} Uhr ohne Anlage <b class="${cls}">${f1(r.pred)} °C</b></span>${lo == null ? "" : ` · <span class="nw">Wunsch ${n(lo)}–${n(hi)} °C</span>`}</div>`;
 }
 function decClass(d){
   if (/Eingeschaltet|Läuft/.test(d)) return "go";
-  if (/Würde|wartet|Pause|Limit/.test(d)) return "wait";
+  if (/Würde|wartet|Pause nach|Limit/.test(d)) return "wait";
   return "";
 }
-function room(r, i){
-  const verb = S.season === "cool" ? "Kühlen" : "Heizen";
+function sleepBlock(r, i){
+  if (r.ruhe_until) return `<div class="active"><span class="ic">🌙</span>
+      <div class="t"><b>Schlafpause bis ${hm(r.ruhe_until)}</b><span>Die Anlage wird in dieser Zeit weder an- noch ausgeschaltet</span></div>
+      <button data-sleep="${i}" data-min="0">Beenden</button></div>`;
+  return `<button class="sbtn" data-open="${i}"><span class="ic">🌙</span>
+      <div><b>Schlafpause</b><span>Automatik pausiert hier, z. B. für den Mittagsschlaf</span></div></button>
+    ${openSleep === i ? `<div class="choose">
+      <button data-sleep="${i}" data-min="60">1 Std.</button>
+      <button data-sleep="${i}" data-min="120">2 Std.</button>
+      <button data-sleep="${i}" data-min="180">3 Std.</button></div>` : ""}`;
+}
+function roomCard(r, i){
   const evals = (r.evals||[]).slice().reverse().map(e =>
-    `<tr><td>${esc(e.day.slice(8,10))}.${esc(e.day.slice(5,7))}.${e.valid ? "" : " (Anlage lief)"}</td><td>${f1(e.pred)} → ${f1(e.actual)} °C</td></tr>`).join("");
-  return `<div class="room">
-    <div class="rtop"><div><div class="rname">${esc(r.name)}</div><div class="big">${f1(r.T)}<small> °C</small></div></div>${statePill(r)}</div>
-    <div class="grid2">
-      <div class="cell"><span>${S.night_start} Uhr ohne Anlage</span><b>${f1(r.pred)} °C</b></div>
-      <div class="cell"><span>Ziel Nacht</span><b>${f1(r.aim)} °C</b></div>
-      <div class="cell"><span>Nötig jetzt</span><b>${f1(r.target)} °C</b></div>
-      <div class="cell"><span>Sollwert Anlage</span><b>${f1(r.sp)} °C</b></div>
-    </div>
+    `<tr><td>${esc(e.day.slice(8,10))}.${esc(e.day.slice(5,7))}.${e.valid ? "" : "<small>Anlage lief</small>"}</td><td>${f1(e.pred)} → ${f1(e.actual)} °C</td></tr>`).join("");
+  return `<div class="room ${r.ruhe_until ? "sleeping" : ""}">
+    <div class="rtop"><div class="rname">${esc(r.name)}</div>${pill(r)}</div>
+    <div class="big">${f1(r.T)}<small> °C</small></div>
+    ${forecast(r)}
     <div class="dec ${decClass(r.decision||"")}">${esc(r.decision || "–")}</div>
-    <div class="btns">
-      <button class="b" data-ruhe="${i}" data-min="60">Ruhe 1 h</button>
-      <button class="b" data-ruhe="${i}" data-min="120">Ruhe 2 h</button>
-      ${r.ruhe_until ? `<button class="b" data-ruhe="${i}" data-min="0">Ruhe aus</button>` : ""}
-    </div>
-    <details><summary>Gelernt</summary><table>
-      <tr><td>Trägheit (Zeitkonstante)</td><td>${r.tau_h ? Math.round(r.tau_h) + " h" : "–"}</td></tr>
-      <tr><td>Kühlleistung</td><td>${f1(r.eff?.cool)} K/h · ${r.n_eff?.cool ?? 0} Pkt.</td></tr>
-      <tr><td>Heizleistung</td><td>+${f1(r.eff?.heat)} K/h · ${r.n_eff?.heat ?? 0} Pkt.</td></tr>
+    <div class="sleep">${sleepBlock(r, i)}</div>
+    <details data-i="${i}"><summary>Details</summary><table>
+      <tr><td>Bräuchte jetzt<small>damit es um ${S.night_start} Uhr passt</small></td><td>${f1(r.target)} °C</td></tr>
+      <tr><td>Sollwert der Anlage</td><td>${f1(r.sp)} °C</td></tr>
+      <tr><td>Trägheit<small>wie langsam der Raum Wärme verliert</small></td><td>${r.tau_h ? Math.round(r.tau_h) + " h" : "–"}</td></tr>
+      <tr><td>Kühlwirkung</td><td>${f1(r.eff?.cool)} K/h<small>${r.n_eff?.cool ?? 0} Messungen</small></td></tr>
+      <tr><td>Heizwirkung</td><td>+${f1(r.eff?.heat)} K/h<small>${r.n_eff?.heat ?? 0} Messungen</small></td></tr>
       <tr><td>Messpunkte ohne Anlage</td><td>${r.n_off ?? 0}</td></tr>
-      <tr><td>Modellfehler</td><td>${r.rmse == null ? "–" : f1(r.rmse) + " K/h"}</td></tr>
-      <tr><td>Fühler Anlage vs. Raum</td><td>${f1(r.offset?.[S.season])} K</td></tr>
       <tr><td>Leistung (geschätzt)</td><td>${w(r.power_w)}</td></tr>
-      <tr><td>Prognosefehler 7 Tage</td><td>${r.mae == null ? "noch keine Daten" : "± " + f1(r.mae) + " K"}</td></tr>
+      <tr><td>Treffsicherheit<small>Prognose gegen echten Wert, 7 Tage</small></td><td>${r.mae == null ? "noch keine" : "± " + f1(r.mae) + " K"}</td></tr>
       ${evals}
     </table></details>
   </div>`;
 }
 function render(){
   if (!S.ready){ $("#app").innerHTML = `<div class="load">${esc(S.msg || "Lade …")}</div>`; return; }
-  $("#tog").classList.toggle("on", !!S.auto);
-  $("#sub").textContent = `${S.season === "cool" ? "Kühlsaison" : "Heizsaison"} · Stand ${S.updated}${S.stale ? " (wird aktualisiert)" : ""}`;
+  const open = new Set([...document.querySelectorAll("details[open]")].map(d => d.dataset.i));
   const ex = S.export;
-  const open = [...document.querySelectorAll("details")].map(d => d.open);
   $("#app").innerHTML = `
+    <div class="head">
+      <div><h1>Klima</h1>
+        <div class="sub"><span class="dot ${S.stale ? "old" : ""}"></span><span id="live">${S.stale ? "wird aktualisiert …" : "Stand " + (S.live || S.updated)}</span></div></div>
+      <div class="sub">${S.season === "cool" ? "Kühlsaison" : "Heizsaison"}</div>
+    </div>
+    <button class="auto ${S.auto ? "on" : ""}" id="auto">
+      <div class="t"><b>Automatik ${S.auto ? "an" : "aus"}</b>
+        <span>${S.auto ? "Schaltet die Anlagen bei Überschuss selbst" : "Beobachtet nur und zeigt, was es tun würde"}</span></div>
+      <div class="tog"></div>
+    </button>
     <div class="strip">
       <div class="kpi"><b class="${ex > 0 ? "pos" : ex < 0 ? "neg" : ""}">${w(ex == null ? null : Math.abs(ex))}</b><span>${ex == null || ex >= 0 ? "Überschuss" : "Netzbezug"}</span></div>
       <div class="kpi"><b>${w(S.pv)}</b><span>PV</span></div>
       <div class="kpi"><b>${S.soc == null ? "–" : Math.round(S.soc) + " %"}</b><span>Akku</span></div>
-      <div class="kpi"><b>${f1(S.tout)}°</b><span>Außen</span></div>
+      <div class="kpi"><b>${f1(S.tout)} °C</b><span>Außen</span></div>
     </div>
-    ${S.auto ? "" : `<div class="banner"><b>Beobachtung:</b> lernt und zeigt, was es tun würde, schaltet aber nichts.</div>`}
-    ${S.forecast ? "" : `<div class="banner"><b>Keine Wettervorhersage</b> – rechnet mit der aktuellen Außentemperatur.</div>`}
-    ${S.rooms.map(room).join("")}
+    ${S.forecast ? "" : `<div class="note">Keine Wettervorhersage gefunden – rechnet mit der aktuellen Außentemperatur.</div>`}
+    ${S.rooms.map(roomCard).join("")}
     <h2>Protokoll · ${S.budget}/${S.budget_max} Befehle heute</h2>
     <div class="log">${S.log.length ? S.log.map(l => `<div>${esc(l)}</div>`).join("") : "<div>Noch nichts</div>"}</div>`;
-  document.querySelectorAll("details").forEach((d, i) => { d.open = !!open[i]; });
+  document.querySelectorAll("details").forEach(d => { d.open = open.has(d.dataset.i); });
 }
 document.addEventListener("click", async e => {
-  const b = e.target.closest("[data-ruhe]");
-  if (b){ await api("api/ruhe", {room:S.rooms[+b.dataset.ruhe].name, minutes:+b.dataset.min}); load(); }
-});
-$("#tog").addEventListener("click", async () => {
-  if (!S) return;
-  const on = !S.auto;
-  await api("api/auto", {on}); load();
+  if (e.target.closest("summary")) return;
+  const a = e.target.closest("#auto");
+  if (a && S){
+    S.auto = !S.auto; render();
+    pending = true;
+    try { await api("api/auto", {on: S.auto}); } finally { pending = false; }
+    return;
+  }
+  const o = e.target.closest("[data-open]");
+  if (o){ openSleep = openSleep === +o.dataset.open ? null : +o.dataset.open; render(); return; }
+  const b = e.target.closest("[data-sleep]");
+  if (b && S){
+    const i = +b.dataset.sleep, min = +b.dataset.min;
+    S.rooms[i].ruhe_until = min ? Date.now()/1000 + min*60 : null;
+    openSleep = null; render();
+    pending = true;
+    try { await api("api/ruhe", {room: S.rooms[i].name, minutes: min}); } finally { pending = false; }
+  }
 });
 S = /*__STATUS__*/null;
 if (S) render();
-load(); setInterval(load, 30000);
+load(); setInterval(load, 10000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
 </script>
 </body>
 </html>
