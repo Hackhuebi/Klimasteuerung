@@ -1,9 +1,12 @@
 """Oberfläche über Home-Assistant-Ingress."""
 import json
 import os
+import logging
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+log = logging.getLogger("web")
 STATIC = os.path.join(os.path.dirname(__file__), "static")
 ALLOWED = {"172.30.32.2", "127.0.0.1"}  # Ingress-Proxy des Supervisors
 
@@ -29,6 +32,13 @@ def start(ctl, port):
             self.wfile.write(data)
 
         def do_GET(self):
+            t0 = time.time()
+            try:
+                self._get()
+            finally:
+                log.info("GET %s %.0f ms", self.path.split("?")[0], (time.time() - t0) * 1000)
+
+        def _get(self):
             if not self._ok_client():
                 return
             path = self.path.split("?")[0].rstrip("/")

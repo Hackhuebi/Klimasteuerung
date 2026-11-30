@@ -142,8 +142,18 @@ class Controller:
         if self.o.get("solar_radiation_sensor"):
             sensors.append(self.o["solar_radiation_sensor"])
         sensors += [r["temp_sensor"] for r in self.rooms if r.get("temp_sensor")]
-        hs = ha.history(sensors, start, end)
-        hc = ha.history([r["climate"] for r in self.rooms], start, end, attributes=True)
+        t_start = time.time()
+        # tageweise abfragen: große JSON-Antworten blockieren sonst die Oberfläche
+        hs, hc = {}, {}
+        a = start
+        while a < end:
+            b = min(end, a + timedelta(days=1))
+            for dst, ids, attrs in ((hs, sensors, False), (hc, [r["climate"] for r in self.rooms], True)):
+                for eid, rows in ha.history(ids, a, b, attributes=attrs).items():
+                    dst.setdefault(eid, []).extend(rows)
+            a = b
+            time.sleep(0.2)
+        log.info("Verlauf geladen in %.1f s", time.time() - t_start)
         slots = range(int(start.timestamp() // SLOT * SLOT) + SLOT, int(end.timestamp()), SLOT)
 
         def stepper(rows):

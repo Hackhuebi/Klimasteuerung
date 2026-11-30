@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.5
+- Verlauf wird tageweise geladen, damit die Oberfläche währenddessen erreichbar bleibt
+- Protokoll zeigt Dauer jeder Seitenanfrage und des Verlaufsladens
+
 ## 0.1.4
 - Seite zeigt sofort den letzten Stand (wird mit der Seite mitgeschickt)
 - Nach Neustart/Update wird nur noch die Lücke im Verlauf nachgeladen statt 10 Tage
