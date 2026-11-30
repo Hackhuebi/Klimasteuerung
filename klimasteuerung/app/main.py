@@ -458,6 +458,7 @@ class Controller:
                 self.owned = {}
                 self.note("Laufende Anlagen bleiben, wie sie sind")
             self.note("Automatik " + ("an" if on else "aus (Beobachtung)"))
+            self._patch_status()
             self.save()
 
     def set_ruhe(self, name, minutes):
@@ -468,7 +469,21 @@ class Controller:
             else:
                 self.ruhe[name] = time.time() + minutes * 60
                 self.note(f"{name}: Ruhe für {minutes} min")
+            self._patch_status()
             self.save()
+
+    def _patch_status(self):
+        """Bedienung sofort in der Anzeige sichtbar machen, nicht erst nach der nächsten Regelrunde."""
+        if not self.status.get("ready"):
+            return
+        now = time.time()
+        st = dict(self.status, auto=self.auto, log=list(reversed(self.log[-30:])))
+        rooms = []
+        for r in st.get("rooms", []):
+            until = self.ruhe.get(r["name"], 0)
+            rooms.append(dict(r, ruhe_until=until if until > now else None))
+        st["rooms"] = rooms
+        self.status = st
 
     def run(self):
         with self.lock:

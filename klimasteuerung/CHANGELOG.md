@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.6
+- Automatik-Schalter und Ruhe-Knöpfe zeigen die Änderung sofort an (vorher erst nach bis zu 5 min)
+
 ## 0.1.5
 - Verlauf wird tageweise geladen, damit die Oberfläche währenddessen erreichbar bleibt
 - Protokoll zeigt Dauer jeder Seitenanfrage und des Verlaufsladens
