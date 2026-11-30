@@ -49,6 +49,8 @@ def start(ctl, port):
                 data = json.dumps(ctl.status, ensure_ascii=False).replace("</", "<\\/")
                 html = html.replace("/*__STATUS__*/null", data)
                 self._send(200, html.encode(), "text/html")
+            elif path == "/api/settings":
+                self._send(200, ctl.get_settings())
             elif path == "/api/status":
                 self._send(200, ctl.status)  # Zuweisung ist atomar, kein Lock nötig
             else:
@@ -65,6 +67,12 @@ def start(ctl, port):
             path = self.path.split("?")[0].rstrip("/")
             if path == "/api/auto":
                 ctl.set_auto(body.get("on"))
+            elif path == "/api/settings":
+                try:
+                    self._send(200, ctl.set_settings(body))
+                except (ValueError, TypeError):
+                    self._send(400, {"error": "Ungültiger Wert"})
+                return
             elif path == "/api/ruhe":
                 ctl.set_ruhe(str(body.get("room")), int(body.get("minutes") or 0))
             else:

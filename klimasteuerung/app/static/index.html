@@ -64,6 +64,30 @@
   .log div{padding:5px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
   .log div:last-child{border:0}
   .load{text-align:center;color:var(--mut);padding:60px 0}
+  .gear{background:var(--card);border:1px solid var(--line);border-radius:12px;width:40px;height:40px;font-size:20px;line-height:1;margin-left:10px}
+  .hr{display:flex;align-items:flex-end}
+  .sec{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:4px 14px;margin-bottom:12px}
+  .sec h3{margin:12px 0 4px;font-size:16px}
+  .row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+  .row:last-child{border:0}
+  .row .l{flex:1;min-width:0} .row .l b{display:block;font-weight:500;font-size:15px} .row .l span{display:block;color:var(--mut);font-size:12px}
+  .step{display:flex;align-items:center;gap:6px;flex:none}
+  .step button{width:36px;height:36px;border-radius:10px;background:var(--card2);border:1px solid var(--line);font-size:20px;line-height:1}
+  .step output{min-width:62px;text-align:center;font-weight:600;font-variant-numeric:tabular-nums}
+  .sw{width:51px;height:31px;border-radius:999px;background:#3a404b;position:relative;flex:none;border:0}
+  .sw::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;transition:left .15s}
+  .sw.on{background:var(--ok)} .sw.on::after{left:22px}
+  input.tx,input.tm{background:var(--card2);border:1px solid var(--line);color:var(--txt);border-radius:10px;padding:8px 10px;font:14px -apple-system,system-ui,sans-serif}
+  input.tx{width:100%;margin-top:6px} input.tm{width:96px;text-align:center}
+  .row.col{display:block}
+  .seg{display:flex;gap:6px;flex:none} .seg button{width:36px;height:34px;border-radius:9px;background:var(--card2);border:1px solid var(--line);font-weight:600}
+  .seg button.sel{background:var(--ok);color:#0e1116;border-color:var(--ok)}
+  .savebar{position:sticky;bottom:0;display:flex;gap:8px;margin:6px -14px 0;padding:14px 14px 12px;background:linear-gradient(rgba(14,17,22,0),var(--bg) 35%)}
+  .savebar button{flex:1;padding:13px 0;border-radius:14px;font-weight:700;font-size:16px;border:1px solid var(--line);background:var(--card2)}
+  .savebar .primary{background:var(--ok);color:#0e1116;border-color:var(--ok)}
+  .savebar .primary:disabled{opacity:.35}
+  .toast{position:fixed;left:50%;bottom:80px;transform:translateX(-50%);background:#2b3240;padding:10px 16px;border-radius:12px;font-size:14px}
+  .back{background:none;border:0;color:var(--cool);font-size:16px;padding:6px 0;margin-bottom:4px}
 </style>
 </head>
 <body>
@@ -74,7 +98,7 @@ const f1 = v => v == null || isNaN(v) ? "–" : Number(v).toFixed(1).replace("."
 const w = v => v == null ? "–" : (Math.abs(v) >= 1000 ? (v/1000).toFixed(1).replace(".", ",") + " kW" : Math.round(v) + " W");
 const hm = ts => new Date(ts*1000).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"});
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-let S = null, openSleep = null, pending = false;
+let S = null, openSleep = null, pending = false, view = "main", SET = null, ED = null;
 
 async function api(p, body){
   const r = await fetch(p, body ? {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)} : {cache:"no-store"});
@@ -82,7 +106,7 @@ async function api(p, body){
 }
 async function load(){
   if (pending) return;
-  try { const n = await api("api/status"); if (!pending){ S = n; render(); } }
+  try { const n = await api("api/status"); if (!pending){ S = n; if (view === "main") render(); } }
   catch(e){ const el = $("#live"); if (el) el.textContent = "keine Verbindung"; }
 }
 function pill(r){
@@ -137,6 +161,7 @@ function roomCard(r, i){
   </div>`;
 }
 function render(){
+  if (view === "settings") return renderSettings();
   if (!S.ready){ $("#app").innerHTML = `<div class="load">${esc(S.msg || "Lade …")}</div>`; return; }
   const open = new Set([...document.querySelectorAll("details[open]")].map(d => d.dataset.i));
   const ex = S.export;
@@ -144,7 +169,8 @@ function render(){
     <div class="head">
       <div><h1>Klima</h1>
         <div class="sub"><span class="dot ${S.stale ? "old" : ""}"></span><span id="live">${S.stale ? "wird aktualisiert …" : "Stand " + (S.live || S.updated)}</span></div></div>
-      <div class="sub">${S.season === "cool" ? "Kühlsaison" : "Heizsaison"}</div>
+      <div class="hr"><div class="sub">${S.season === "cool" ? "Kühlsaison" : "Heizsaison"}</div>
+        <button class="gear" id="gear" aria-label="Einstellungen">⚙︎</button></div>
     </div>
     <button class="auto ${S.auto ? "on" : ""}" id="auto">
       <div class="t"><b>Automatik ${S.auto ? "an" : "aus"}</b>
@@ -183,6 +209,93 @@ document.addEventListener("click", async e => {
     try { await api("api/ruhe", {room: S.rooms[i].name, minutes: min}); } finally { pending = false; }
   }
 });
+
+// ---------- Einstellungen ----------
+const clone = o => JSON.parse(JSON.stringify(o));
+const dirty = () => SET && JSON.stringify(SET) !== JSON.stringify(ED);
+const fT = v => f1(v) + " °C";
+function stepper(path, val, step, fmt){ return `<div class="step"><button data-step="${path}" data-d="${-step}">−</button><output>${fmt(val)}</output><button data-step="${path}" data-d="${step}">+</button></div>`; }
+function sw(path, on){ return `<button class="sw ${on ? "on" : ""}" data-sw="${path}"></button>`; }
+function row(label, hint, ctrl){ return `<div class="row"><div class="l"><b>${label}</b>${hint ? `<span>${hint}</span>` : ""}</div>${ctrl}</div>`; }
+function txt(path, val, label){ return `<div class="row col"><div class="l"><b>${label}</b></div><input class="tx" data-tx="${path}" value="${esc(val || "")}" autocapitalize="off" autocorrect="off" spellcheck="false"></div>`; }
+function getP(path){ return path.split(".").reduce((o,k) => o[k], ED); }
+function setP(path, v){ const ks = path.split("."), last = ks.pop(); ks.reduce((o,k) => o[k], ED)[last] = v; }
+function renderSettings(){
+  if (!ED){ $("#app").innerHTML = `<div class="load">Lade Einstellungen …</div>`; return; }
+  const so = document.querySelector('details[data-i="sens"]')?.open, y = window.scrollY;
+  const g = ED.global, W = v => Math.round(v) + " W", M = v => Math.round(v) + " min";
+  const rooms = ED.rooms.map((r, i) => `<div class="sec"><h3>${esc(r.name)}</h3>
+      ${row("Wunschtemperatur nachts", `ab ${g.night_start} Uhr, ± ${f1(g.spielraum)} °C Spielraum`, stepper(`rooms.${i}.wunsch`, r.wunsch, .5, fT))}
+      ${row("Tagsüber nicht kälter als", "Grenze beim Vorkühlen", stepper(`rooms.${i}.day_min`, r.day_min, .5, fT))}
+      ${g.allow_heating ? row("Tagsüber nicht wärmer als", "Grenze beim Vorheizen", stepper(`rooms.${i}.day_max`, r.day_max, .5, fT)) : ""}
+      ${row("Reihenfolge", "1 = bekommt den Überschuss zuerst", `<div class="seg">${[1,2,3].map(n => `<button class="${r.priority === n ? "sel" : ""}" data-seg="rooms.${i}.priority" data-v="${n}">${n}</button>`).join("")}</div>`)}
+    </div>`).join("");
+  $("#app").innerHTML = `
+    <button class="back" id="back">‹ Zurück</button>
+    <div class="head"><h1>Einstellungen</h1></div>
+    ${rooms}
+    <div class="sec"><h3>Nacht</h3>
+      ${row("Nacht beginnt", "Ab hier soll die Wunschtemperatur stimmen", `<input class="tm" type="time" data-tm="global.night_start" value="${g.night_start}">`)}
+      ${row("Nacht endet", "Bis hier wird nichts geschaltet", `<input class="tm" type="time" data-tm="global.night_end" value="${g.night_end}">`)}
+      ${row("Spielraum", "So weit darf es nachts von der Wunschtemperatur abweichen", stepper("global.spielraum", g.spielraum, .5, v => "± " + f1(v) + " °C"))}
+    </div>
+    <div class="sec"><h3>Verhalten</h3>
+      ${row("Heizen erlauben", "Im Winter mit Überschuss vorheizen", sw("global.allow_heating", g.allow_heating))}
+      ${row("Klima vor Akku", "Aus: Akku lädt zuerst", sw("global.ac_before_battery", g.ac_before_battery))}
+      ${g.ac_before_battery ? row("Akku mindestens", "Erst darüber hat die Klima Vorrang", stepper("global.battery_min_soc", g.battery_min_soc, 5, v => Math.round(v) + " %")) : ""}
+      ${row("Reserve zum Einschalten", "Überschuss über der Anlagenleistung", stepper("global.start_margin_w", g.start_margin_w, 50, W))}
+      ${row("Ausschalten ab Netzbezug", "für 10 Minuten am Stück", stepper("global.stop_import_w", g.stop_import_w, 50, W))}
+      ${row("Mindestlaufzeit", "", stepper("global.min_run_minutes", g.min_run_minutes, 5, M))}
+      ${row("Pause nach dem Ausschalten", "", stepper("global.min_off_minutes", g.min_off_minutes, 5, M))}
+      ${row("Kühlsaison ab", "Außen, Mittel der letzten 24 h", stepper("global.cool_above_outdoor", g.cool_above_outdoor, .5, fT))}
+      ${row("Heizsaison unter", "Außen, Mittel der letzten 24 h", stepper("global.heat_below_outdoor", g.heat_below_outdoor, .5, fT))}
+      ${row("Befehle pro Tag höchstens", "Schutz vor dem Daikin-Cloud-Limit", stepper("global.max_actions_per_day", g.max_actions_per_day, 10, v => Math.round(v)))}
+    </div>
+    <div class="sec"><details data-i="sens"><summary>Sensoren und Geräte</summary>
+      ${txt("global.grid_sensor", g.grid_sensor, "Netz (Smartmeter)")}
+      ${row("Einspeisung ist negativ", "", sw("global.grid_export_negative", g.grid_export_negative))}
+      ${txt("global.pv_sensor", g.pv_sensor, "PV-Leistung")}
+      ${txt("global.battery_soc_sensor", g.battery_soc_sensor, "Akku Ladestand")}
+      ${txt("global.battery_charge_sensor", g.battery_charge_sensor, "Akku Ladeleistung")}
+      ${txt("global.outdoor_sensor", g.outdoor_sensor, "Außentemperatur")}
+      ${txt("global.solar_radiation_sensor", g.solar_radiation_sensor, "Sonnenstrahlung")}
+      ${txt("global.weather_entity", g.weather_entity, "Wettervorhersage")}
+      ${ED.rooms.map((r, i) => `${txt(`rooms.${i}.climate`, r.climate, r.name + ": Klimaanlage")}${txt(`rooms.${i}.temp_sensor`, r.temp_sensor, r.name + ": Raumsensor")}`).join("")}
+    </details></div>
+    <div class="savebar"><button id="reset">Verwerfen</button><button class="primary" id="save" ${dirty() ? "" : "disabled"}>Speichern</button></div>`;
+  if (so) document.querySelector('details[data-i="sens"]').open = true;
+  window.scrollTo(0, y);
+}
+async function openSettings(){ view = "settings"; ED = null; render(); SET = await api("api/settings"); ED = clone(SET); render(); window.scrollTo(0,0); }
+function toast(t){ const d = document.createElement("div"); d.className = "toast"; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 1800); }
+async function saveSettings(){
+  const data = {global:{}, rooms:{}};
+  for (const k in ED.global) if (ED.global[k] !== SET.global[k]) data.global[k] = ED.global[k];
+  ED.rooms.forEach((r, i) => { for (const k in r) if (k !== "name" && r[k] !== SET.rooms[i][k]) (data.rooms[r.name] ||= {})[k] = r[k]; });
+  const res = await fetch("api/settings", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(data)});
+  if (!res.ok){ toast("Ungültiger Wert – nicht gespeichert"); return; }
+  SET = await res.json(); ED = clone(SET); render(); toast("Gespeichert");
+}
+document.addEventListener("click", e => {
+  if (e.target.closest("#gear")){ openSettings(); return; }
+  if (e.target.closest("#back")){ if (dirty() && !confirmLeave()) return; view = "main"; render(); load(); return; }
+  if (view !== "settings" || !ED) return;
+  const st = e.target.closest("[data-step]");
+  if (st){ const p = st.dataset.step; setP(p, Math.round((getP(p) + +st.dataset.d) * 100) / 100); render(); return; }
+  const s2 = e.target.closest("[data-sw]");
+  if (s2){ setP(s2.dataset.sw, !getP(s2.dataset.sw)); render(); return; }
+  const sg = e.target.closest("[data-seg]");
+  if (sg){ setP(sg.dataset.seg, +sg.dataset.v); render(); return; }
+  if (e.target.closest("#save")){ saveSettings(); return; }
+  if (e.target.closest("#reset")){ ED = clone(SET); render(); }
+});
+document.addEventListener("change", e => {
+  const t = e.target;
+  if (t.dataset.tm){ setP(t.dataset.tm, t.value); render(); }
+  if (t.dataset.tx){ setP(t.dataset.tx, t.value.trim()); render(); }
+});
+let leaveArmed = 0;
+function confirmLeave(){ if (Date.now() - leaveArmed < 3000) return true; leaveArmed = Date.now(); toast("Ungespeicherte Änderungen – nochmal tippen zum Verwerfen"); return false; }
 S = /*__STATUS__*/null;
 if (S) render();
 load(); setInterval(load, 10000);

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.0
+- Einstellungen in der App (Zahnrad oben rechts): Wunschtemperatur nachts pro Raum, Spielraum, Nachtzeiten,
+  Reihenfolge, Heizen erlauben, Schaltgrenzen, Sensoren
+- Einstellungen aus der App haben Vorrang vor dem Reiter „Konfiguration“
+
 ## 0.2.1
 - Standard-Akku: Marstek Venus statt Solarbank
 

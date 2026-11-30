@@ -9,6 +9,7 @@ from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 import ha
+import settings as cfg
 from model import SLOT, RoomModel
 import web
 
@@ -54,6 +55,9 @@ def mode_of(state):
 
 class Controller:
     def __init__(self, opts):
+        self.base = opts
+        self.settings = load_json("settings.json", {})
+        opts = cfg.effective(opts, self.settings)
         self.o = opts
         self.lock = threading.RLock()
         self.rooms = sorted(opts["rooms"], key=lambda r: r.get("priority", 9))
@@ -82,6 +86,7 @@ class Controller:
         self.forecast = []
         self.forecast_at = 0
         self.cmds = queue.Queue()
+        self.force_ctrl = False
         self.auto_ui = None
         self.ruhe_ui = {}
 
@@ -490,6 +495,14 @@ class Controller:
         self.ruhe_ui[name] = until
         self._patch_status()
 
+    def get_settings(self):
+        return cfg.view(cfg.effective(self.base, self.settings))
+
+    def set_settings(self, data):
+        new = cfg.merge(self.settings, data)  # wirft ValueError bei ungültigen Werten
+        self.cmds.put(("settings", new))
+        return cfg.view(cfg.effective(self.base, new))
+
     def apply_cmds(self):
         changed = False
         while not self.cmds.empty():
@@ -502,6 +515,17 @@ class Controller:
                         self.owned = {}
                         self.note("Laufende Anlagen bleiben, wie sie sind")
                     self.note("Automatik " + ("an" if on else "aus (nur beobachten)"))
+            elif c[0] == "settings":
+                self.settings = c[1]
+                save_json("settings.json", self.settings)
+                self.o = cfg.effective(self.base, self.settings)
+                self.rooms = sorted(self.o["rooms"], key=lambda r: r.get("priority", 9))
+                for r in self.rooms:
+                    self.models.setdefault(r["name"], RoomModel())
+                    self.rs.setdefault(r["name"], {})
+                self.forecast_at = 0
+                self.force_ctrl = True
+                self.note("Einstellungen gespeichert")
             elif c[0] == "ruhe":
                 _, name, until = c
                 if until:
@@ -547,7 +571,8 @@ class Controller:
                 now = time.time()
                 with self.lock:
                     self.apply_cmds()
-                    if now - last_ctrl >= CONTROL_EVERY:
+                    if now - last_ctrl >= CONTROL_EVERY or self.force_ctrl:
+                        self.force_ctrl = False
                         self.record(now)
                         if now - last_fit > 3600:
                             self.refit()

@@ -11,7 +11,10 @@
 - Ab Nachtbeginn steuert es nicht mehr und schaltet eigene Anlagen aus.
 - Startet im Beobachtungsmodus. „Automatik“ in der Oberfläche schaltet das echte Schalten ein.
 
-## Ruhe
+## Einstellungen
+Über das Zahnrad oben rechts in der App. Was dort gespeichert ist, hat Vorrang vor dem Reiter „Konfiguration“.
+
+## Schlafpause
 „Ruhe 1 h / 2 h“ friert den Raum ein (z. B. Mittagsschlaf): kein An, kein Aus, kein neuer Sollwert.
 
 ## Daikin Onecta
