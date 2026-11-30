@@ -33,8 +33,12 @@ def start(ctl, port):
                 return
             path = self.path.split("?")[0].rstrip("/")
             if path in ("", "/index.html"):
-                with open(os.path.join(STATIC, "index.html"), "rb") as f:
-                    self._send(200, f.read(), "text/html")
+                with open(os.path.join(STATIC, "index.html"), encoding="utf-8") as f:
+                    html = f.read()
+                # aktuellen Stand direkt mitschicken, damit die Seite ohne zweite Anfrage etwas zeigt
+                data = json.dumps(ctl.status, ensure_ascii=False).replace("</", "<\\/")
+                html = html.replace("/*__STATUS__*/null", data)
+                self._send(200, html.encode(), "text/html")
             elif path == "/api/status":
                 self._send(200, ctl.status)  # Zuweisung ist atomar, kein Lock nötig
             else:

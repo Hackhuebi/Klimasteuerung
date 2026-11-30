@@ -123,7 +123,7 @@ function room(r, i){
 function render(){
   if (!S.ready){ $("#app").innerHTML = `<div class="load">${esc(S.msg || "Lade …")}</div>`; return; }
   $("#tog").classList.toggle("on", !!S.auto);
-  $("#sub").textContent = `${S.season === "cool" ? "Kühlsaison" : "Heizsaison"} · Stand ${S.updated}`;
+  $("#sub").textContent = `${S.season === "cool" ? "Kühlsaison" : "Heizsaison"} · Stand ${S.updated}${S.stale ? " (wird aktualisiert)" : ""}`;
   const ex = S.export;
   const open = [...document.querySelectorAll("details")].map(d => d.open);
   $("#app").innerHTML = `
@@ -149,6 +149,8 @@ $("#tog").addEventListener("click", async () => {
   const on = !S.auto;
   await api("api/auto", {on}); load();
 });
+S = /*__STATUS__*/null;
+if (S) render();
 load(); setInterval(load, 30000);
 </script>
 </body>

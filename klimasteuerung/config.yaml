@@ -1,5 +1,5 @@
 name: Klimasteuerung
-version: "0.1.3"
+version: "0.1.4"
 slug: klimasteuerung
 description: Klimaanlagen nach PV-Überschuss, lernt das Temperaturverhalten jedes Raums
 url: https://github.com/Hackhuebi/Klimasteuerung

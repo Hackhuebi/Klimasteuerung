@@ -75,7 +75,8 @@ class Controller:
         self.import_since = None
         self.settle_until = 0
         self.power_check = []
-        self.status = {"ready": False, "msg": "Starte …"}
+        saved = st.get("status")
+        self.status = dict(saved, stale=True) if saved and saved.get("ready") else {"ready": False, "msg": "Starte …"}
         self.forecast = []
         self.forecast_at = 0
 
@@ -86,6 +87,7 @@ class Controller:
                 "auto": self.auto, "owned": self.owned, "last_off": self.last_off, "ruhe": self.ruhe,
                 "power": self.power, "evals": self.evals, "pending": self.pending,
                 "season": self.season, "budget": self.budget, "log": self.log[-60:],
+                "status": self.status if self.status.get("ready") else None,
             })
             save_json("models.json", {n: m.to_dict() for n, m in self.models.items()})
             save_json("samples.json", {
@@ -134,6 +136,8 @@ class Controller:
         """Verlauf aus Home Assistant einlesen, damit das Modell sofort lernt."""
         end = datetime.now(TZ)
         start = end - timedelta(days=days)
+        if self.env:  # nur die Lücke seit dem letzten gespeicherten Messpunkt nachladen
+            start = max(start, datetime.fromtimestamp(max(self.env) - SLOT, TZ))
         sensors = [self.o["outdoor_sensor"]]
         if self.o.get("solar_radiation_sensor"):
             sensors.append(self.o["solar_radiation_sensor"])
@@ -179,7 +183,8 @@ class Controller:
                     continue
                 d[s] = {"T": T, "mode": mode_of(c[1]) if c else None,
                         "sp": _f(attrs.get("temperature")), "Tin": _f(attrs.get("current_temperature"))}
-        self.note(f"Verlauf eingelesen: {n_env} Messpunkte à 15 min")
+        if n_env:
+            self.note(f"Verlauf eingelesen: {n_env} Messpunkte à 15 min")
 
     def refit(self):
         now = time.time()
@@ -457,7 +462,8 @@ class Controller:
 
     def run(self):
         with self.lock:
-            self.status = {"ready": False, "msg": "Lese Verlauf aus Home Assistant …"}
+            if not self.status.get("ready"):
+                self.status = {"ready": False, "msg": "Lese Verlauf aus Home Assistant …"}
             try:
                 self.bootstrap()
             except Exception as e:  # noqa: BLE001

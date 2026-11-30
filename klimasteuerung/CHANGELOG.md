@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.4
+- Seite zeigt sofort den letzten Stand (wird mit der Seite mitgeschickt)
+- Nach Neustart/Update wird nur noch die Lücke im Verlauf nachgeladen statt 10 Tage
+
 ## 0.1.3
 - Netzbezug wird als positiver Wert angezeigt (vorher doppelt negativ)
 - Leerraum oben in der App entfernt
